@@ -161,7 +161,7 @@ void WriteDisplayRegisters(void* self)
 
 // A drawing environment's packet (its GIF tag and NLOOP quadwords) to the GS through the GIF
 // channel.
-s32 SendDrawEnvironment(void* self)
+s32 SendDrawRegisterWrites(void* self)
 {
     std::uint64_t tag;
     std::memcpy(&tag, self, 8);
@@ -175,7 +175,7 @@ s32 SendDrawEnvironment(void* self)
 // The double buffer's two display environments, two drawing environments and their GIF tags
 // (A+D, 8 registers; 14 with the clear, which the game does not ask for), and the second
 // buffer's frame base: half the pages the two frames take.
-void SetUpDoubleBuffer(void* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 flag)
+void FillDisplayDoubleBuffer(void* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 flag)
 {
     std::uint8_t* base = static_cast<std::uint8_t*>(self);
     auto at = [&](std::uint32_t off) { return reinterpret_cast<std::uint64_t*>(base + off); };
@@ -196,13 +196,13 @@ void SetUpDoubleBuffer(void* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s
 }
 
 // Shows one half of the double buffer and sends the other's drawing environment.
-s32 SwapDoubleBuffer(void* self, s32 flag)
+s32 FlipDisplayDoubleBuffer(void* self, s32 flag)
 {
     std::uint8_t* base = static_cast<std::uint8_t*>(self);
     s32 idx = flag & 1;
     port::TimelineEvent("game swaps the buffers");
     WriteDisplayRegisters(base + idx * 0x28);
-    s32 r = SendDrawEnvironment(base + (idx ? 0x140 : 0x50));
+    s32 r = SendDrawRegisterWrites(base + (idx ? 0x140 : 0x50));
     port::RenderCall([](std::uint64_t, std::uint64_t) { port::gs::FrameShown(); }, 0, 0);
     return r;
 }

@@ -146,17 +146,18 @@ def main():
     # tools/gen.py and the named patches have put many of the decompilation's mismatches right.
     global ROOT
     gen = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--gen=")]
-    classes_tsv = ROOT / "config/us/classes.tsv"
+    classes_tsv = ROOT / "matching/config/us/classes.tsv"
     if gen:
         ROOT = Path(gen[0]).resolve()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     everything = "--all" in sys.argv
     want = set(args) or {"slots", "casts", "fields"}
     names = {}
-    for m in re.finditer(r"^#define\s+(\w+)\s+(func_[0-9A-F]{8})\s*$", (ROOT / "include/names.h").read_text(), re.M):
+    names_h = ROOT / ("include/names.h" if gen else "matching/include/names.h")
+    for m in re.finditer(r"^#define\s+(\w+)\s+(func_[0-9A-F]{8})\s*$", names_h.read_text(), re.M):
         names[m.group(1)] = m.group(2)
     readable = {v: k for k, v in names.items()}
-    files = sorted((ROOT / "src/main").glob("*.cpp")) + sorted((ROOT / "src/lib").glob("*.c*")) + sorted((ROOT / "src/libm").glob("*.c*"))
+    files = sorted((ROOT / "src/game").glob("*.cpp")) + sorted((ROOT / "src/sdk").glob("*.c*")) + sorted((ROOT / "src/libm").glob("*.c*"))
     headers = sorted((ROOT / "include").rglob("*.h"))
     texts = {f: strip_comments(f.read_text(errors="replace")) for f in files + headers}
     types = Types()

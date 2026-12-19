@@ -111,20 +111,20 @@ else()
     set(SLY1_PYTHON ${Python3_EXECUTABLE})   # needs the libclang package (pip install libclang)
 endif()
 
-file(GLOB DECOMP_UNITS CONFIGURE_DEPENDS ${SLY1_DECOMP}/src/main/*.cpp)
-file(GLOB_RECURSE DECOMP_INPUTS CONFIGURE_DEPENDS ${SLY1_DECOMP}/include/*.h ${SLY1_DECOMP}/src/main/*.cpp)
+file(GLOB DECOMP_UNITS CONFIGURE_DEPENDS ${SLY1_DECOMP}/src/game/*.cpp)
+file(GLOB_RECURSE DECOMP_INPUTS CONFIGURE_DEPENDS ${SLY1_DECOMP}/include/*.h ${SLY1_DECOMP}/src/game/*.cpp ${SLY1_DECOMP}/matching/include/names.h)
 # (the port's own versions of whole functions, tools/overrides.py: the generated code depends on them)
 file(GLOB_RECURSE PORT_OVERRIDES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/port/game/overrides/*.cpp)
 file(GLOB GEN_TOOLS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tools/gen*.py ${CMAKE_SOURCE_DIR}/tools/patches.py ${CMAKE_SOURCE_DIR}/tools/overrides.py ${PORT_OVERRIDES}
      ${CMAKE_SOURCE_DIR}/port/include/port/ps2/*.h)
-set(GEN_UNITS ${GEN_DIR}/port_data_init.cpp ${GEN_DIR}/src/lib/sort.cpp)
+set(GEN_UNITS ${GEN_DIR}/port_data_init.cpp ${GEN_DIR}/src/sdk/sort.cpp)
 foreach(unit ${DECOMP_UNITS})
     get_filename_component(name ${unit} NAME)
-    list(APPEND GEN_UNITS ${GEN_DIR}/src/main/${name})
+    list(APPEND GEN_UNITS ${GEN_DIR}/src/game/${name})
 endforeach()
 add_custom_command(OUTPUT ${GEN_UNITS}
     COMMAND ${SLY1_PYTHON} ${CMAKE_SOURCE_DIR}/tools/gen.py --out ${GEN_DIR} --all
-    DEPENDS ${DECOMP_INPUTS} ${GEN_TOOLS} ${SLY1_DECOMP}/config/us/c_data.tsv
+    DEPENDS ${DECOMP_INPUTS} ${GEN_TOOLS} ${SLY1_DECOMP}/matching/config/us/c_data.tsv
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Writing sly1-decomp's game code for the port (tools/gen.py)")
 add_custom_target(sly1_gen DEPENDS ${GEN_UNITS})
@@ -186,7 +186,8 @@ target_include_directories(sly1_game PRIVATE ${GAME_INCLUDES})
 file(GLOB LIBM_SOURCES CONFIGURE_DEPENDS ${SLY1_DECOMP}/src/libm/*.c)
 add_library(port_libm STATIC ${LIBM_SOURCES})
 target_include_directories(port_libm PRIVATE ${SLY1_DECOMP}/include)
-target_compile_options(port_libm PRIVATE -w -ffp-contract=off -fwrapv -fno-strict-aliasing -fsigned-char)
+target_compile_options(port_libm PRIVATE -w -ffp-contract=off -fwrapv -fno-strict-aliasing -fsigned-char
+    "SHELL:-include ${SLY1_DECOMP}/matching/include/names.h")
 
 add_library(port_platform STATIC
     port/platform/lib_runtime.cpp port/platform/lib_kernel.cpp port/platform/lib_devices.cpp

@@ -93,7 +93,7 @@ def main():
     ap.add_argument("units", nargs="*")
     args = ap.parse_args()
     out = args.out.resolve()
-    units = sorted("src/main/" + p.name for p in (out / "src/main").glob("*.cpp")) if args.all else args.units
+    units = sorted("src/game/" + p.name for p in (out / "src/game").glob("*.cpp")) if args.all else args.units
     checked, bad = check(units, out)
     print("layout: %d fields with a retail offset checked, %d differ (%d views of a larger "
           "object, whose comments give the outer offsets, set aside)" % (len(checked), len(bad), len(check.views)))

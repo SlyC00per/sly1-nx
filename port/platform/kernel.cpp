@@ -931,7 +931,7 @@ using namespace port;
 
 // --- the kernel's calls (C++ linkage, as the game declares them)
 
-s32 MakeThread(ThreadParams* p)
+extern "C" s32 MakeThread(ThreadParams* p)
 {
     std::lock_guard<std::mutex> lk(g_kernel);
     for (int i = 2; i < kThreads; i++) {
@@ -946,7 +946,7 @@ s32 MakeThread(ThreadParams* p)
     return -1;
 }
 
-void RunThread(s32 id, void* arg)
+extern "C" void RunThread(s32 id, void* arg)
 {
     std::unique_lock<std::mutex> lk(g_kernel);
     if (id <= 1 || id >= kThreads || g_threads[id].state != Dormant)
@@ -979,7 +979,7 @@ void RunThread(s32 id, void* arg)
     MakeReady(lk, id, true);
 }
 
-s32 EndOwnThread()
+extern "C" s32 EndOwnThread()
 {
     int slot = -1;
     {
@@ -1002,7 +1002,7 @@ s32 EndOwnThread()
     pthread_exit(nullptr);
 }
 
-void SetThreadPriority(s32 id, s32 priority)
+extern "C" void SetThreadPriority(s32 id, s32 priority)
 {
     std::unique_lock<std::mutex> lk(g_kernel);
     if (id < 1 || id >= kThreads)
@@ -1012,7 +1012,7 @@ void SetThreadPriority(s32 id, s32 priority)
         Switch(lk);
 }
 
-void AddInterruptHandler(s32 cause, void (*fn)(), s32)
+extern "C" void AddInterruptHandler(s32 cause, void (*fn)(), s32)
 {
     if (cause >= 0 && cause < 16)
         g_handlers[cause] = fn;

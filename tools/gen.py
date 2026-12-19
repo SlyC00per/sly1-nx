@@ -309,7 +309,7 @@ PORT_HELPERS = {"include/fpu.h", "include/system.h", "include/mul_wide.h"}
 
 # Library units of sly1-decomp that are portable C and whose exact behaviour the game depends on:
 # compiled like the game's code (the sort's order of equal elements decides draw and update order).
-PORTABLE_LIB_UNITS = ["src/lib/sort.cpp"]
+PORTABLE_LIB_UNITS = ["src/sdk/sort.cpp"]
 
 # The helper of vu0.h whose body is a microprogram call in a nested struct: its port name.
 PARTICLE = {"Start", "Next", "Wait", "Results", "Bounds"}
@@ -400,9 +400,19 @@ ASM_FUNC_H = """// SPDX-License-Identifier: AGPL-3.0-or-later
 def text_stage(out):
     stats = {"files": 0, "minmax": 0, "named_returns": 0, "broken_strings": 0, "patches": 0, "overrides": 0}
     paths = []
-    for d in ("include", "src/main"):
+    for d in ("include", "src/game"):
         paths += sorted((DECOMP / d).rglob("*"))
     paths += [DECOMP / u for u in PORTABLE_LIB_UNITS]
+    # Write matching/include/names.h into out/include/names.h and stub out asm_func.h so the
+    # readable names src/game/ spells expand to retail func_XXXXXXXX / D_XXXXXXXX names.
+    names_dst = out / "include" / "names.h"
+    names_dst.parent.mkdir(parents=True, exist_ok=True)
+    names_text = (DECOMP / "matching" / "include" / "names.h").read_text(errors="replace")
+    if not names_dst.exists() or names_dst.read_text() != names_text:
+        names_dst.write_text(names_text)
+    asm_dst = out / "include" / "asm_func.h"
+    if not asm_dst.exists() or asm_dst.read_text() != ASM_FUNC_H:
+        asm_dst.write_text(ASM_FUNC_H)
     if True:
         for path in paths:
             if path.is_dir() or path.suffix not in (".h", ".cpp", ".inc"):
@@ -436,6 +446,10 @@ def text_stage(out):
                     for cls in re.findall(r"(?m)^(?:struct|class)\s+(\w+)\s*(?::[^{;]*)?\{", header):
                         text = re.sub(r"(?m)^inline\s+(?=[^\n(;]*\b%s::)" % cls, "", text)
                 text = re.sub(r"(?m)^#pragma (interface|implementation)\b.*$", r"// port: (#pragma \1)", text)
+                if rel == "include/common.h" and '#include "names.h"' not in text:
+                    idx = text.rfind("#endif")
+                    if idx >= 0:
+                        text = text[:idx] + '#include "names.h"\n\n' + text[idx:]
                 if rel == "include/vu0.h":
                     text = forward_vu0(text)
                 elif rel in PORT_HELPERS:
@@ -516,8 +530,12 @@ def add_missing_returns(units, out):
     which callers ignore; in C++ reaching the end is undefined behaviour that an optimiser may
     treat as unreachable. Returns how many were added."""
     import concurrent.futures
+    import shutil
     import subprocess
-    flags = ["c++", "-fsyntax-only", "-fno-caret-diagnostics", "-Wno-everything", "-Wreturn-type"] + \
+    cxx = shutil.which("clang++") or shutil.which("em++") or "c++"
+    is_clang = ("clang" in cxx) or ("em++" in cxx)
+    warn_flags = ["-Wno-everything", "-Wreturn-type"] if is_clang else ["-Wreturn-type"]
+    flags = [cxx, "-fsyntax-only"] + (["-fno-caret-diagnostics"] if is_clang else ["-fno-diagnostics-show-caret"]) + warn_flags + \
         [a for a in clang_args(out) if a not in ("-w", "-fms-extensions", "-nostdinc", "-nostdinc++")
          and not a.startswith("-ferror-limit")]
     # system_includes() gives -isystem pairs; the compiler finds its own, so drop them.
@@ -530,8 +548,10 @@ def add_missing_returns(units, out):
             skip = True
             continue
         cleaned.append(a)
-    pattern = re.compile(r"^(?P<file>[^:\n]+):(?P<line>\d+):(?P<col>\d+): warning: non-void function does not "
-                         r"return a value", re.M)
+    pattern = re.compile(
+        r"^(?P<file>[^:\n]+):(?P<line>\d+):(?P<col>\d+): warning: "
+        r"(?:non-void function does not return a value|no return statement in function returning non-void|"
+        r"control reaches end of non-void function)", re.M)
 
     def run(unit):
         r = subprocess.run(cleaned + [str(out / unit)], capture_output=True, text=True)
@@ -558,9 +578,9 @@ def add_missing_returns(units, out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--all", action="store_true", help="every unit of src/main")
+    ap.add_argument("--all", action="store_true", help="every unit of src/game")
     ap.add_argument("--no-pointers", action="store_true", help="the text stage only")
-    ap.add_argument("units", nargs="*", help="units to rewrite, as src/main/X.cpp")
+    ap.add_argument("units", nargs="*", help="units to rewrite, as src/game/X.cpp")
     args = ap.parse_args()
     out = args.out.resolve()
     stats = text_stage(out)
@@ -574,7 +594,7 @@ def main():
                          "decompilation does not have?)" % (stats["overrides"], len(overrides.all_overrides())))
     if args.no_pointers:
         return 0
-    units = sorted(str(p.relative_to(DECOMP)) for p in (DECOMP / "src/main").glob("*.cpp")) + PORTABLE_LIB_UNITS \
+    units = sorted(str(p.relative_to(DECOMP)) for p in (DECOMP / "src/game").glob("*.cpp")) + PORTABLE_LIB_UNITS \
         if args.all else args.units
     import gen_pointers
     report = {}

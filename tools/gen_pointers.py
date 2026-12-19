@@ -459,8 +459,10 @@ class Walker:
             if otoks in (["0"], ["0", ")"]) or otoks == ["NULL"]:
                 return
             try:
-                pointee = pr(c.type.get_canonical().get_pointee() if target.kind != TK.POINTER
-                             else target.get_pointee(), "", True)
+                if target.kind != TK.POINTER and target.spelling:
+                    pointee = "std::remove_pointer_t<%s>" % target.spelling
+                else:
+                    pointee = pr(target.get_pointee(), "", True)
             except Unsupported as e:
                 self.edits.unsupported.append("%s:%d: %s" % (f, c.location.line, e))
                 return
@@ -1143,8 +1145,13 @@ class Walker:
             data = self.texts[f] = Path(f).read_bytes()
         end = c.extent.end.offset
         j = end
-        while j < len(data) and data[j:j + 1] in b" \t\r\n":
-            j += 1
+        while True:
+            while j < len(data) and data[j:j + 1] in b" \t\r\n":
+                j += 1
+            m_attr = re.match(rb"__attribute__\s*\(\([^()]*(?:\([^()]*\)[^()]*)*\)\)", data[j:])
+            if not m_attr:
+                break
+            j += m_attr.end()
         if data[j:j + 1] != b";":
             self.global_kept.add(name)  # `T A = 1, B = 2;`: one statement, several globals
             self.edits.unsupported.append("%s:%d: %s is defined in a statement that defines others; kept "
@@ -1345,7 +1352,19 @@ class Walker:
             j -= 1
         if data[j:j + 1] == b"(" and not data[max(0, j - 4):j].rstrip().endswith(b"for"):
             return   # a condition's declaration
-        if data[j:j + 1] not in (b"\n", b";", b"{", b"}", b"(", b")", b":"):
+        if data[j:j + 1] == b"}":
+            # `struct { ... } var;` has its declarator's start after `}`; alignas(16) goes before `struct`.
+            depth, k = 1, j - 1
+            while k >= 0 and depth > 0:
+                if data[k:k + 1] == b"}":
+                    depth += 1
+                elif data[k:k + 1] == b"{":
+                    depth -= 1
+                k -= 1
+            m_kw = re.search(rb"\b(?:struct|union)(?:\s+[A-Za-z_]\w*)?\s*$", data[max(0, k - 64):k + 1])
+            if m_kw:
+                start = max(0, k - 64) + m_kw.start()
+        elif data[j:j + 1] not in (b"\n", b";", b"{", b"(", b")", b":"):
             return   # the second declarator of a list, or something not at a declaration's start
         self.edits.wrap(f, start, start, "alignas(16) ", "", -2, "locals aligned to 16 bytes")
 
