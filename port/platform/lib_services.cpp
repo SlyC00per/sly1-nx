@@ -42,7 +42,7 @@ void LoadSeed()
 
 // --- memory, strings, random numbers
 
-s32 CompareMemory(const void* a, const void* b, s32 n)
+extern "C" s32 CompareMemory(const void* a, const void* b, s32 n)
 {
     const u8* p = (const u8*)a;
     const u8* q = (const u8*)b;
@@ -52,7 +52,7 @@ s32 CompareMemory(const void* a, const void* b, s32 n)
     return 0;
 }
 
-void* MoveMemory(void* dst, void* src, s32 n) { return std::memmove(dst, src, (size_t)n); }
+extern "C" void* MoveMemory(void* dst, const void* src, s32 n) { return std::memmove(dst, src, (size_t)n); }
 
 void SeedRandom(u32 value)
 {
@@ -72,8 +72,8 @@ char* FindSubstring(char* s, char* t) { return std::strstr(s, t); }
 // --- the IOP's file client and module loader
 
 s32 ForgetFileClient() { return 0; }
-s32 CloseFile(s32) { return 0; }
-s32 ReadFile(s32, void*, s32) { return 0; }
+extern "C" s32 CloseFile(s32) { return 0; }
+extern "C" s32 ReadFile(s32, void*, s32) { return 0; }
 
 // The console's handles (stdout 1, stderr 2) go to the log; others are dropped.
 s32 WriteFile(s32 handle, void* buf, s32 size)
@@ -130,8 +130,8 @@ void* AllocateOrThrow(u32 size)
 
 // --- the GS paths: always idle
 
-void ResetGsPaths() {}
-s32 WaitGsPaths(s32, s32) { return 0; }
+extern "C" void ResetGsPaths() {}
+extern "C" s32 WaitGsPaths(s32, s32) { return 0; }
 
 // The memory card: port/platform/memory_card.cpp.
 

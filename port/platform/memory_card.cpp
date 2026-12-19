@@ -222,7 +222,7 @@ s32 InitMemoryCardClient()
     return 1;
 }
 
-s32 GetCardInfo(s32 port, s32, s32* type, s32* free, s32* format)
+extern "C" s32 GetCardInfo(s32 port, s32, s32* type, s32* free, s32* format)
 {
     std::lock_guard<std::mutex> lk(g_card);
     if (port != 0)

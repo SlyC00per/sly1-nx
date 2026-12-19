@@ -74,7 +74,7 @@ namespace port { void ScreenText(const char* text); }   // (switch/screen_text.c
 struct Player;
 struct Vec4;
 void func_001BED48();   // the game's PauseStagedBankVoice (SLY1_RETRY_TEST)
-void func_00178008(Player*, Vec4*);   // the game's SetPlayerPosition (SLY1_WARP)
+void func_00178008(Player*, const Vec4*);   // the game's SetPlayerPosition (SLY1_WARP)
 struct World;
 std::int32_t func_0015A4F0(World* world, std::uint32_t flags, std::int32_t id, void* scope, std::int32_t max, void* found);   // GatherObjectsById (SLY1_TOUR=arrivals)
 struct TargetCurve;
@@ -855,8 +855,12 @@ void* GameMain(void*)
 
 }  // namespace
 
-#if !defined(__SWITCH__) && !defined(_WIN32) && !defined(__SANITIZE_ADDRESS__) && \
-    !(defined(__has_feature) && __has_feature(address_sanitizer))
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define PORT_HAS_ASAN 1
+#endif
+#endif
+#if !defined(__SWITCH__) && !defined(_WIN32) && !defined(__SANITIZE_ADDRESS__) && !defined(PORT_HAS_ASAN)
 // A fatal signal in a build without the sanitizers: the stack, then an exit. Left to the system,
 // macOS's crash reporter holds a process with the game's large address space in an exit that does
 // not end until a restart.

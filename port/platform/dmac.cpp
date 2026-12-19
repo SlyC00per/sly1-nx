@@ -1739,6 +1739,7 @@ private:
                 return;
             }
             std::uint32_t i = 0;
+#if defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 12)
             if (Fields == 4 && Bits == 8) {   // four quadwords from each sixteen bytes
                 typedef std::uint8_t B16 __attribute__((vector_size(16)));
                 typedef std::int8_t S16 __attribute__((vector_size(16)));
@@ -1768,6 +1769,7 @@ private:
                     }
                 }
             }
+#endif
             for (; i < n; i++, out += 16, bytes += kIn)
                 one(reinterpret_cast<std::uint32_t*>(out), bytes);
             return;

@@ -155,7 +155,7 @@ s32 OpenPadPort(s32, s32, u8*) { return 1; }
 s32 GetPadSlotState(s32 port, s32 slot) { return Connected(port, slot) ? 6 : 0; }
 
 // Its mode information: the current and extended ids (7, a DualShock in analog mode).
-s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32)
+s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32)
 {
     if (!Connected(port, slot))
         return 0;
@@ -163,11 +163,11 @@ s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32)
 }
 
 // Setting the main mode (analog, locked) is accepted.
-s32 SendPadTwoWordRequest(s32 port, s32 slot, s32, s32) { return Connected(port, slot) ? 1 : 0; }
+s32 SendPadSetModeCommand(s32 port, s32 slot, s32, s32) { return Connected(port, slot) ? 1 : 0; }
 
 // Its actuators: two; the small one (on or off) and the large one (a byte), as a DualShock 2
 // describes them.
-s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind)
+s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind)
 {
     if (!Connected(port, slot))
         return 0;
@@ -178,14 +178,14 @@ s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind)
 }
 
 // The actuators' alignment is accepted.
-s32 SendPadSixByteRequest(s32 port, s32 slot, u8*) { return Connected(port, slot) ? 1 : 0; }
+s32 SendPadActuatorTableCommand(s32 port, s32 slot, u8*) { return Connected(port, slot) ? 1 : 0; }
 
 // Pressure-sensitive buttons: available, and entered.
 s32 HasFullPadMask(s32 port, s32 slot) { return Connected(port, slot) ? 1 : 0; }
 s32 SendFullPadMask(s32 port, s32 slot) { return Connected(port, slot) ? 1 : 0; }
 
 // Every request completes at once.
-s32 GetPadRequestMode(s32, s32) { return 0; }
+s32 ReadPadCommandResult(s32, s32) { return 0; }
 
 // A frame (see the top of this file); nonzero when one was read.
 s32 ReadPadFrame(s32 port, s32 slot, u8* out)

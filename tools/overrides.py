@@ -210,17 +210,17 @@ def _self_test():
     config/us/functions.tsv that a file defines is found once, and a definition taken out and
     put back leaves the file as it was."""
     wanted = set()
-    for line in (DECOMP / "config" / "us" / "functions.tsv").read_text().split("\n")[1:]:
+    for line in (DECOMP / "matching" / "config" / "us" / "functions.tsv").read_text().split("\n")[1:]:
         if line.strip():
             wanted.add(line.split("\t")[0])
     names = {}
-    header = DECOMP / "include" / "names.h"
+    header = DECOMP / "matching" / "include" / "names.h"
     if header.exists():
         for m in re.finditer(r"(?m)^#define\s+(\w+)\s+(func_[0-9A-F]{8})\s*$", header.read_text()):
             names[m.group(1)] = m.group(2)
     files_seen = found = twice = 0
     seen = set()
-    for path in sorted((DECOMP / "src" / "main").glob("*.cpp")):
+    for path in sorted((DECOMP / "src" / "game").glob("*.cpp")):
         text = path.read_text(errors="replace")
         defs = definitions(text)
         files_seen += 1
